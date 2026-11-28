@@ -1,4 +1,4 @@
-# Fail2ban for Proxmox VE
+## Fail2ban for Proxmox VE
 
 > Brute-force protection for SSH and Proxmox VE login page via log monitoring and automatic IP banning.
 
