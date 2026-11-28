@@ -60,22 +60,6 @@ Default ban time: **3600 seconds (1 hour)**.
 - Internet connection for package installation
 - Proxmox VE 8.3 already running
 
-### Project Structure
-
-```text
-proxmox-fail2ban/
-├── img/
-│   ├── banner.png
-│   ├── test-ssh.png
-│   ├── test-sshblock.png
-│   ├── test-login.png
-│   └── test-block.png
-├── jail.local              # Jail configuration for sshd and proxmox
-├── proxmox.conf            # Filter regex for pvedaemon log
-├── setup-fail2ban.sh      # Automatic installation script
-└── README.md
-```
-
 
 ## Installation
 
