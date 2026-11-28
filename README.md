@@ -13,8 +13,6 @@
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="License MIT">
 </p>
 
----
-
 ## Table of Contents
 
 - [Overview](#overview)
@@ -28,8 +26,6 @@
 - [Troubleshooting](#troubleshooting)
 - [Support and Bug Report](#support-and-bug-report)
 - [License](#license)
-
----
 
 ## Overview
 
@@ -45,7 +41,6 @@ In this project, Fail2ban is applied to Proxmox VE to block IPs that repeatedly 
 | OS | Debian Bookworm |
 | Fail2ban | 1.0.2 |
 
----
 
 ## Protection Coverage
 
@@ -56,7 +51,6 @@ In this project, Fail2ban is applied to Proxmox VE to block IPs that repeatedly 
 
 Default ban time: **3600 seconds (1 hour)**.
 
----
 
 ## Prerequisites and Project Structure
 
@@ -82,7 +76,6 @@ proxmox-fail2ban/
 └── README.md
 ```
 
----
 
 ## Installation
 
@@ -115,7 +108,6 @@ The script performs the following steps:
 4. Copies `proxmox.conf` to `/etc/fail2ban/filter.d/proxmox.conf`
 5. Enables and starts the `fail2ban` service
 
----
 
 ## Configuration
 
@@ -181,7 +173,6 @@ systemctl restart fail2ban
 systemctl status fail2ban
 ```
 
----
 
 ## Verification and Monitoring
 
@@ -224,7 +215,6 @@ Example log when jail is active:
 2026-02-28 16:58:19,599 fail2ban.jail    [1878499]: INFO  Jail 'proxmox' started
 ```
 
----
 
 ## Testing
 
@@ -256,7 +246,6 @@ The test IP will be banned and access to the login page will be denied.
   <img src="img/test-block.png" alt="Blocked IP on Proxmox Login">
 </p>
 
----
 
 ## Blocked IP Management
 
@@ -314,7 +303,6 @@ fail2ban-client set proxmox unbanip 10.13.3.55
 
 > Replace `10.13.3.55` with the IP address that needs to be unbanned.
 
----
 
 ## Troubleshooting
 
@@ -332,8 +320,6 @@ To add an IP to the exception list:
 ignoreip = 127.0.0.1/8 ::1 10.13.3.10
 ```
 
----
-
 ## Support and Bug Report
 
 **Support:**
@@ -348,8 +334,6 @@ Open an issue on GitHub with as much information as possible:
 - Proxmox and Fail2ban Version
 - All logs and command output
 - Reproduction steps
-
----
 
 ## License
 
