@@ -1,171 +1,274 @@
-## Overview Fail2ban
+# Fail2ban for Proxmox VE
+
+> Brute-force protection for SSH and Proxmox VE login page via log monitoring and automatic IP banning.
 
 <p align="center">
-<img src="img/banner.png">
+  <img src="img/banner.png" alt="Fail2ban for Proxmox VE">
 </p>
 
-Fail2Ban is an open-source intrusion prevention framework that protects Linux servers from brute-force attacks by monitoring log files (e.g., SSH, Apache) for malicious activity. It automatically updates firewall rules (iptables/nftables) to ban IP addresses that exhibit suspicious behavior, such as too many failed login attempts
+<p align="center">
+  <img src="https://img.shields.io/badge/Proxmox%20VE-8.3-E57000?style=flat-square&logo=proxmox" alt="Proxmox VE 8.3">
+  <img src="https://img.shields.io/badge/Debian-Bookworm-A81D33?style=flat-square&logo=debian" alt="Debian Bookworm">
+  <img src="https://img.shields.io/badge/Fail2ban-1.0.2-blue?style=flat-square" alt="Fail2ban">
+  <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="License MIT">
+</p>
 
-#### Tested Version
+---
 
-* Proxmox Virtualizaztion Environment 8.3
+## Table of Contents
 
-#### Issue Bruteforce
+- [Overview](#overview)
+- [Protection Coverage](#protection-coverage)
+- [Prerequisites and Project Structure](#prerequisites-and-project-structure)
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [Verification and Monitoring](#verification-and-monitoring)
+- [Testing](#testing)
+- [Blocked IP Management](#blocked-ip-management)
+- [Troubleshooting](#troubleshooting)
+- [Support and Bug Report](#support-and-bug-report)
+- [License](#license)
 
-* Bruteforce SSH (Port 22)
-* Bruteforce Login Pages (HTTP, HTTPS, Port 8006)
+---
 
-#### Installing Program
+## Overview
 
+Fail2ban is an open-source intrusion prevention framework that protects Linux servers from brute-force attacks by monitoring log files (e.g., SSH, Apache) for malicious activity. It automatically updates firewall rules (iptables / nftables) to ban IP addresses that exhibit suspicious behavior, such as too many failed login attempts.
+
+In this project, Fail2ban is applied to Proxmox VE to block IPs that repeatedly fail to log in, both via SSH and via the Proxmox login page.
+
+**Tested Version:**
+
+| Component | Version |
+| --- | --- |
+| Proxmox Virtual Environment | 8.3 |
+| OS | Debian Bookworm |
+| Fail2ban | 1.0.2 |
+
+---
+
+## Protection Coverage
+
+| Service | Port | Jail | Ban Condition |
+| --- | --- | --- | --- |
+| SSH | 22 | `sshd` | 3 failed logins within 600 seconds |
+| Proxmox Login | 80, 443, 8006 | `proxmox` | 3 failed logins within 600 seconds |
+
+Default ban time: **3600 seconds (1 hour)**.
+
+---
+
+## Prerequisites and Project Structure
+
+### Prerequisites
+
+- `root` access to the Proxmox VE node
+- Internet connection for package installation
+- Proxmox VE 8.3 already running
+
+### Project Structure
+
+```text
+proxmox-fail2ban/
+├── img/
+│   ├── banner.png
+│   ├── test-ssh.png
+│   ├── test-sshblock.png
+│   ├── test-login.png
+│   └── test-block.png
+├── jail.local              # Jail configuration for sshd and proxmox
+├── proxmox.conf            # Filter regex for pvedaemon log
+├── setup-fail2ban.sh      # Automatic installation script
+└── README.md
 ```
-root@pve:~# git clone https://github.com/anggrdwjy/proxmox-fail2ban.git
-Cloning into 'proxmox-fail2ban'...
-remote: Enumerating objects: 43, done.
-remote: Counting objects: 100% (43/43), done.
-remote: Compressing objects: 100% (40/40), done.
-remote: Total 43 (delta 7), reused 0 (delta 0), pack-reused 0 (from 0)
-Receiving objects: 100% (43/43), 503.65 KiB | 1.36 MiB/s, done.
-Resolving deltas: 100% (7/7), done.
-root@pve:~# cd proxmox-fail2ban
-root@pve:~/proxmox-fail2ban# chmod -R 777 *
-root@pve:~/proxmox-fail2ban# ls -l
-total 20
-drwxrwxrwx 2 root root 4096 Feb 28 16:45 img
--rwxrwxrwx 1 root root  223 Feb 28 16:45 jail.local
--rwxrwxrwx 1 root root  108 Feb 28 16:45 proxmox.conf
--rwxrwxrwx 1 root root 1894 Feb 28 16:45 README.md
--rwxrwxrwx 1 root root  341 Feb 28 16:45 setup-fail2ban.sh
-root@pve:~/proxmox-fail2ban# 
+
+---
+
+## Installation
+
+### Step 1: Clone Repository
+
+```bash
+git clone https://github.com/anggrdwjy/proxmox-fail2ban.git
+cd proxmox-fail2ban
 ```
 
-#### Running Program
+### Step 2: Grant Execute Permission
 
-```
-root@pve:~/proxmox-fail2ban# ./setup-fail2ban.sh 
-Get:1 http://security.debian.org bookworm-security InRelease [48.0 kB]
-Hit:2 http://ftp.debian.org/debian bookworm InRelease                                        
-Get:3 http://ftp.debian.org/debian bookworm-updates InRelease [55.4 kB]
-Hit:4 http://download.proxmox.com/debian/ceph-quincy bookworm InRelease
-Hit:5 http://download.proxmox.com/debian/pve bookworm InRelease
-Fetched 103 kB in 2s (64.0 kB/s)
-Reading package lists... Done
-Building dependency tree... Done
-Reading state information... Done
-230 packages can be upgraded. Run 'apt list --upgradable' to see them.
-Reading package lists... Done
-Building dependency tree... Done
-Reading state information... Done
-The following additional packages will be installed:
-  python3-pyinotify whois
-Suggested packages:
-  system-log-daemon monit python-pyinotify-doc
-The following NEW packages will be installed:
-  fail2ban python3-pyinotify whois
-0 upgraded, 3 newly installed, 0 to remove and 230 not upgraded.
-Need to get 549 kB of archives.
+```bash
+chmod +x setup-fail2ban.sh
 ```
 
-#### Edit File /etc/fail2ban/fail2ban.conf
+> Avoid using `chmod -R 777`. That permission grants write and execute access to all users and is a security risk.
 
+### Step 3: Run Installation Script
+
+```bash
+./setup-fail2ban.sh
 ```
+
+The script performs the following steps:
+
+1. Updates package list (`apt update`)
+2. Installs `fail2ban`, `python3-pyinotify`, and `whois`
+3. Copies `jail.local` to `/etc/fail2ban/jail.local`
+4. Copies `proxmox.conf` to `/etc/fail2ban/filter.d/proxmox.conf`
+5. Enables and starts the `fail2ban` service
+
+---
+
+## Configuration
+
+If installation is done manually, use the following configuration.
+
+### 5.1. General Configuration: `/etc/fail2ban/fail2ban.conf`
+
+```ini
 [Definition]
-
-allowipv6 = no ## add configuration
+allowipv6 = no
 ```
 
-#### Create File /etc/fail2ban/jail.local
+The `allowipv6 = no` setting is used when the environment only uses IPv4, so Fail2ban does not process IPv6 rules.
 
-```
+### 5.2. Jail Configuration: `/etc/fail2ban/jail.local`
+
+```ini
 [sshd]
-port    = ssh
-logpath = %(sshd_log)s
-enabled = true
-backend = systemd
+enabled  = true
+port     = ssh
+logpath  = %(sshd_log)s
+backend  = systemd
+maxretry = 3
+findtime = 600
+bantime  = 3600
 
 [proxmox]
-enabled = true
-port    = https,http,8006
-filter  = proxmox
-logpath = /var/log/daemon.log
+enabled  = true
+port     = http,https,8006
+filter   = proxmox
+logpath  = /var/log/daemon.log
+backend  = auto
 maxretry = 3
-bantime = 3600
-backend = systemd
+findtime = 600
+bantime  = 3600
 ```
 
-#### Create File proxmox.conf -> /etc/fail2ban/filter.d/proxmox.conf
-```
+Parameter description:
+
+| Parameter | Function |
+| --- | --- |
+| `maxretry` | Maximum number of failed attempts before an IP is banned |
+| `findtime` | Time window for counting failed attempts, in seconds |
+| `bantime` | IP ban duration, in seconds |
+| `backend` | Log reading method (`systemd` for journal, `auto` for log file) |
+
+### 5.3. Proxmox Filter: `/etc/fail2ban/filter.d/proxmox.conf`
+
+```ini
 [Definition]
 failregex = ^.*pvedaemon\[.*authentication failure; rhost=<HOST> user=.* msg=.*$
 ignoreregex =
 ```
 
-#### Status Fail2ban
+This filter detects `authentication failure` log lines from `pvedaemon` and extracts the source IP address from the `rhost` field.
 
+### 5.4. Reload Service
+
+After changing the configuration, reload the service:
+
+```bash
+systemctl restart fail2ban
+systemctl status fail2ban
 ```
-root@awc-east-01:~# systemctl status fail2ban
+
+---
+
+## Verification and Monitoring
+
+### Service Status
+
+```bash
+systemctl status fail2ban
+```
+
+Expected output example:
+
+```text
 ● fail2ban.service - Fail2Ban Service
      Loaded: loaded (/lib/systemd/system/fail2ban.service; enabled; preset: enabled)
      Active: active (running) since Sat 2026-02-28 16:58:19 WIB; 1s ago
-       Docs: man:fail2ban(1)
    Main PID: 1878499 (fail2ban-server)
-      Tasks: 7 (limit: 28551)
-     Memory: 51.1M
-        CPU: 215ms
-     CGroup: /system.slice/fail2ban.service
-             └─1878499 /usr/bin/python3 /usr/bin/fail2ban-server -xf start
-
-Feb 28 16:58:19 awc-east-01.local systemd[1]: Started fail2ban.service - Fail2Ban Service.
-Feb 28 16:58:19 awc-east-01.local fail2ban-server[1878499]: Server ready
-root@awc-east-01:~# 
 ```
 
-#### Log Monitoring Fail2ban
+### Jail Status
 
-```
-root@awc-east-01:~# tail -f /var/log/fail2ban.log
-2026-02-28 16:58:19,597 fail2ban.jail           [1878499]: INFO    Initiated 'systemd' backend
-2026-02-28 16:58:19,598 fail2ban.filter         [1878499]: INFO      maxRetry: 3
-2026-02-28 16:58:19,598 fail2ban.filter         [1878499]: INFO      findtime: 600
-2026-02-28 16:58:19,598 fail2ban.actions        [1878499]: INFO      banTime: 3600
-2026-02-28 16:58:19,598 fail2ban.filter         [1878499]: INFO      encoding: UTF-8
-2026-02-28 16:58:19,598 fail2ban.jail           [1878499]: INFO    Jail 'sshd' started
-2026-02-28 16:58:19,599 fail2ban.filtersystemd  [1878499]: NOTICE  [proxmox] Jail started without 'journalmatch' set. Jail regexs will be checked against all journal entries, which is not advised for performance reasons.
-2026-02-28 16:58:19,599 fail2ban.jail           [1878499]: INFO    Jail 'proxmox' started
-2026-02-28 16:58:19,603 fail2ban.filtersystemd  [1878499]: INFO    [sshd] Jail is in operation now (process new journal entries)
-2026-02-28 16:58:22,855 fail2ban.filtersystemd  [1878499]: INFO    [proxmox] Jail is in operation now (process new journal entries)
+```bash
+fail2ban-client status
+fail2ban-client status sshd
+fail2ban-client status proxmox
 ```
 
-#### Testing SSH (Bruteforce SSH Scenario)
+### Log Monitoring
 
-<p align="left">
-<img src="img/test-ssh.png">
-</p>
-
-#### Target Bloking IP (Fail Acces SSH)
-
-<p align="left">
-<img src="img/test-sshblock.png">
-</p>
-
-#### Proxmox Login Testing (Fail Login Scenario)
-
-#### Testing Login
-
-<p align="left">
-<img src="img/test-login.png">
-</p>
-
-#### Target Blocking IP (Fail Access Proxmox Login)
-
-<p align="left">
-<img src="img/test-block.png">
-</p>
-
-#### Unbanned IP
-
+```bash
+tail -f /var/log/fail2ban.log
 ```
-# Check Status Banned SSH
-root@pve:~# fail2ban-client status sshd
+
+Example log when jail is active:
+
+```text
+2026-02-28 16:58:19,598 fail2ban.filter  [1878499]: INFO  maxRetry: 3
+2026-02-28 16:58:19,598 fail2ban.filter  [1878499]: INFO  findtime: 600
+2026-02-28 16:58:19,598 fail2ban.actions [1878499]: INFO  banTime: 3600
+2026-02-28 16:58:19,598 fail2ban.jail    [1878499]: INFO  Jail 'sshd' started
+2026-02-28 16:58:19,599 fail2ban.jail    [1878499]: INFO  Jail 'proxmox' started
+```
+
+---
+
+## Testing
+
+### 7.1. SSH Testing (Brute-force SSH Scenario)
+
+Perform 3 failed SSH login attempts from the test IP.
+
+<p align="left">
+  <img src="img/test-ssh.png" alt="SSH Testing">
+</p>
+
+The test IP will be banned and SSH access will be denied.
+
+<p align="left">
+  <img src="img/test-sshblock.png" alt="Blocked IP on SSH">
+</p>
+
+### 7.2. Proxmox Login Testing (Failed Login Scenario)
+
+Perform 3 failed login attempts on the Proxmox login page (port 8006).
+
+<p align="left">
+  <img src="img/test-login.png" alt="Proxmox Login Testing">
+</p>
+
+The test IP will be banned and access to the login page will be denied.
+
+<p align="left">
+  <img src="img/test-block.png" alt="Blocked IP on Proxmox Login">
+</p>
+
+---
+
+## Blocked IP Management
+
+### Check Banned IP on SSH Jail
+
+```bash
+fail2ban-client status sshd
+```
+
+Example output:
+
+```text
 Status for the jail: sshd
 |- Filter
 |  |- Currently failed: 0
@@ -175,13 +278,23 @@ Status for the jail: sshd
    |- Currently banned: 1
    |- Total banned:     1
    `- Banned IP list:   10.13.3.55
-root@pve:~#
+```
 
-# Unban IP for SSH
-root@pve:~# fail2ban-client set sshd unbanip 10.13.3.55
+### Unban IP on SSH Jail
 
-# Check Status Banned Login Proxmox
-root@pve:~# fail2ban-client status proxmox
+```bash
+fail2ban-client set sshd unbanip 10.13.3.55
+```
+
+### Check Banned IP on Proxmox Jail
+
+```bash
+fail2ban-client status proxmox
+```
+
+Example output:
+
+```text
 Status for the jail: proxmox
 |- Filter
 |  |- Currently failed: 0
@@ -191,26 +304,55 @@ Status for the jail: proxmox
    |- Currently banned: 1
    |- Total banned:     2
    `- Banned IP list:   10.13.3.55
-root@pve:~# 
-
-# Unban IP for HTTP, HTTPS
-root@pve:~# fail2ban-client set proxmox unbanip 10.13.3.55
 ```
 
-#### Support
+### Unban IP on Proxmox Jail
 
-* [:octocat: Follow me on GitHub](https://github.com/anggrdwjy)
-* [🔔 Subscribe me on Youtube](https://www.youtube.com/@anggarda.wijaya)
-  
-#### Bug
+```bash
+fail2ban-client set proxmox unbanip 10.13.3.55
+```
 
-Please open an issue on GitHub with as much information as possible if you found a bug.
-* Your Proxmox and Fail2ban Version
-* All the logs and message outputted
-* etc
+> Replace `10.13.3.55` with the IP address that needs to be unbanned.
+
+---
+
+## Troubleshooting
+
+| Symptom | Common Cause | Action |
+| --- | --- | --- |
+| `proxmox` jail does not block IP | `failregex` does not match log format | Test with `fail2ban-regex /var/log/daemon.log /etc/fail2ban/filter.d/proxmox.conf` |
+| Warning `Jail started without 'journalmatch'` | `backend = systemd` without `journalmatch` | Add `journalmatch` or change `backend` to `auto` when using file `logpath` |
+| Fail2ban does not run | Invalid configuration | Check with `fail2ban-client -t` and `journalctl -u fail2ban` |
+| Own IP is banned | Too many failed attempts | Unban using commands in Blocked IP Management, or add IP to `ignoreip` in `jail.local` |
+
+To add an IP to the exception list:
+
+```ini
+[DEFAULT]
+ignoreip = 127.0.0.1/8 ::1 10.13.3.10
+```
+
+---
+
+## Support and Bug Report
+
+**Support:**
+
+- GitHub: [github.com/anggrdwjy](https://github.com/anggrdwjy)
+- YouTube: [youtube.com/@anggarda.wijaya](https://www.youtube.com/@anggarda.wijaya)
+
+**Bug Report:**
+
+Open an issue on GitHub with as much information as possible:
+
+- Proxmox and Fail2ban Version
+- All logs and command output
+- Reproduction steps
+
+---
 
 ## License
 
-This project is licensed under the **MIT License**—it is free to use, modify, and distribute, including for commercial purposes, as long as you include the copyright notice and this license.
+This project is licensed under the **MIT License**. It is free to use, modify, and distribute, including for commercial purposes, as long as the copyright notice and this license are included.
 
 See the full file at [`LICENSE`](LICENSE).
