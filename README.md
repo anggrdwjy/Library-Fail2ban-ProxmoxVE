@@ -202,7 +202,7 @@ Example log when jail is active:
 
 ## Testing
 
-### 7.1. SSH Testing (Brute-force SSH Scenario)
+### SSH Testing (Brute-force SSH Scenario)
 
 Perform 3 failed SSH login attempts from the test IP.
 
@@ -216,7 +216,7 @@ The test IP will be banned and SSH access will be denied.
   <img src="img/test-sshblock.png" alt="Blocked IP on SSH">
 </p>
 
-### 7.2. Proxmox Login Testing (Failed Login Scenario)
+### Proxmox Login Testing (Failed Login Scenario)
 
 Perform 3 failed login attempts on the Proxmox login page (port 8006).
 
